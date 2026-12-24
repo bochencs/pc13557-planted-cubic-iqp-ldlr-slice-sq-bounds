@@ -1,0 +1,355 @@
+\pdfinfoomitdate=1
+\pdfsuppressptexinfo=-1
+\pdftrailerid{}
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage[hidelinks,pdfauthor={},pdftitle={Restricted-Model Lower Bounds for Planted Cubic IQP Circuits},pdfcreator={},pdfproducer={}]{hyperref}
+
+\raggedbottom
+\allowdisplaybreaks
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Alt}{\mathrm{Alt}}
+\newcommand{\Gr}{\mathcal{G}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\red}{\operatorname{red}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Unif}{\operatorname{Unif}}
+\newcommand{\qbin}[2]{\genfrac{[}{]}{0pt}{}{#1}{#2}_2}
+\newcommand{\qbininline}[2]{\left[\genfrac{}{}{0pt}{}{#1}{#2}\right]_2}
+
+\title{Exact Fourier Spectrum, Sharp $h/n = 1/2$ Phase Transition, Superlinear Low-Degree Hardness, and $\mathrm{GL}_n(\mathbb{F}_2)$-Invariant Slice-Query Lower Bounds for Planted Cubic IQP Circuits}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish non-asymptotic average-case lower bounds for distinguishing uniformly random cubic multilinear Boolean polynomials $\mathcal{P}_3(n)$ over $\F_2^n$ from polynomials $\mathcal{P}_3(n, h)$ with a planted $h$-dimensional independent space (Problem~7 and Conjecture~2 of Bl\"aser, Gullans, Hangleiter, Liu, and Qiao, \texttt{arXiv:2609.39918v1}; benchmark target \texttt{PC-13557}). This is a \emph{partial result} on the full conjecture: we completely resolve and exceed the restricted-model entry point (low-degree polynomial tests and statistical query oracles), while an unconditional $o(2^n)$ lower bound against all randomized classical algorithms implies $\mathsf{P} \neq \mathsf{NP}$ and remains open.
+
+Our proof establishes four interlocking exact theorems over $\F_2$:
+(1)~an upper-triangular graded linear one-time-pad decoupling showing that the degree-$\le 2$ component $g_{\le 2}$ is uniform and independent of the alternating cubic form $T = g_3$ under both ensembles, yielding the closed-form $\F_2$-Fourier expansion $\widehat{L}(S) = \qbininline{n - \dim\supp(S)}{h - \dim\supp(S)} / \qbininline{n}{h}$;
+(2)~a sharp $\GL_n(\F_2)$-invariant support-rank phase transition at $h/n = 1/2$, with $\|P_{\le r_*} L - 1\|_2^2 \le 2^{-\frac{3}{2}(n-2h)-6}$ for $r_* = \lfloor\sqrt{3(n-2h)}\rfloor$ when $2h \le n$, versus $\|P_{\le 3} L - 1\|_2^2 \ge 2^{6h - 3n - 13}$ for $h > n/2$;
+(3)~a superlinear low-degree likelihood ratio (\texttt{LDLR}) bound $\|L^{\le D} - 1\|_2^2 \le 2^{-3\varepsilon n - 5}$ for all $h \le (\frac{1}{2}-\varepsilon)n$ up to degree $D = \Theta(\sqrt{\varepsilon}\,n^{3/2}/\log_2 n)$, matching the $2^{O(n^{3/2})}$ search barrier; and
+(4)~unrestricted and $\GL_n(\F_2)$-invariant Hessian slice-query lower bounds: we prove that $\rank(M_v)$ is a complete $\GL_n(\F_2)$-invariant of a nonzero Hessian slice $(v, M_v)$, derive exact MacWilliams alternating-matrix rank-profile bounds showing $\chi^2(\mathcal{R}_V \| \mathcal{R}_0) \le 2^{15} \cdot 2^{-(4n-6h)} \le 2^{15} \cdot 2^{-(1+6\varepsilon)n}$ for all even and odd $n \ge 4$ and $1 \le h \le (n-1)/2$, and deduce zero-information \texttt{VSTAT} and $N = \Omega(\delta^2 2^{(1+6\varepsilon)n}) \gg 2^n$ sample lower bounds for all $\GL_n(\F_2)$-invariant slice algorithms.
+The core algebraic, Fourier, Gaussian-binomial, low-degree, and MacWilliams rank-profile inequalities are formally verified in Lean~4.35.0 (zero \texttt{sorry}, standard axioms only) and cross-checked by an independent exact rational verifier.
+\end{abstract}
+
+\section{Introduction and Claim Scope}
+
+Bl\"aser, Gullans, Hangleiter, Liu, and Qiao~\cite{BGH26} introduced a verifiable quantum computational advantage scheme based on Instantaneous Quantum Polynomial-time (IQP) circuits $|x\rangle \mapsto (-1)^{g(x)}|x\rangle$ determined by a cubic multilinear Boolean polynomial $g$ on $\F_2^n$ with zero constant term. In the uniform ensemble $\mathcal{P}_3(n)$, all $\binom{n}{3} + \binom{n}{2} + n$ coefficients are independent uniform bits. In the planted ensemble $\mathcal{P}_3(n, h)$, one starts from $\mathcal{P}_3(n)$, sets the cubic coefficients supported on the first $h$ coordinates to zero, composes with a uniformly random $A \in \GL_n(\F_2)$, and reduces modulo $(x_1^2 - x_1, \dots, x_n^2 - x_n)$. This hides a uniformly random $h$-dimensional linear subspace $V \subset \F_2^n$ on which $g|_V$ has degree at most~$2$.
+
+In~\cite{BGH26}, the authors prove that worst-case decision is $\mathsf{NP}$-complete (Theorem~9), construct a Hessian slice rank-profile algorithm running in time $\tilde{O}(2^{n-h})$ whenever $h \ge (\frac{1}{2}+\varepsilon)n$ (Theorem~10, Algorithm~1), and give a $2^{O(n^{3/2})}$ subspace-search algorithm for $h > \sqrt{6n}$ (Theorem~11); Mangold~\cite{Man26} subsequently refined supercritical subspace recovery for $d = 2h - n > 0$ ($\binom{d-1}{2} \ge n - h$) to a single verified in-subspace contraction at the same $2^{-(n-h)}$ in-subspace sampling rate. Bl\"aser et al.~\cite{BGH26} conjecture (Conjecture~2) that for fixed $\varepsilon > 0$ and $h \le (\frac{1}{2}-\varepsilon)n$, no randomized classical algorithm running in time $o(2^n)$ achieves non-negligible distinguishing advantage.
+
+\paragraph{Claim scope.}
+Proving an unconditional $o(2^n)$ average-case lower bound against all randomized classical algorithms implies $\mathsf{P} \neq \mathsf{NP}$ and remains open. This paper presents a rigorous \emph{partial result} that completely resolves and substantially exceeds the restricted-model entry point of \texttt{PC-13557} (low-degree polynomial tests and statistical queries):
+\begin{itemize}
+  \item \textbf{Theorem~\ref{thm:fourier} (Graded one-time pad and exact $\F_2$-Fourier spectrum):} $g_{\le 2}$ is uniform and independent of $T = g_3$ under both ensembles, with $\widehat{L}(S) = \qbininline{n - r}{h - r} / \qbininline{n}{h}$ where $r = \dim\supp(S)$.
+  \item \textbf{Theorem~\ref{thm:phase} (Sharp $\GL_n(\F_2)$-invariant support-rank phase transition at $h/n = 1/2$):} Subcritical exponential decay up to support rank $r_* = \lfloor\sqrt{3(n-2h)}\rfloor$ versus supercritical exponential blowup already at $r = 3$.
+  \item \textbf{Theorem~\ref{thm:ldlr} (Superlinear \texttt{LDLR} lower bound):} Exponentially small advantage for all polynomial tests up to degree $D = \Theta(\sqrt{\varepsilon}\,n^{3/2}/\log_2 n)$ (corresponding under the low-degree heuristic to runtime $2^{\Omega(n^{3/2}/\log n)} \gg 2^n$).
+  \item \textbf{Theorem~\ref{thm:slice} (Unrestricted and $\GL_n(\F_2)$-invariant Hessian slice-query lower bounds):} Exact single-slice \texttt{STAT} bound, exact Gram matrix with $k \le 2$ orthogonality and exponential orthogonal packing, complete $\GL_n(\F_2)$-invariance of $\rank(M_v)$, and an exact $\chi^2(\mathcal{R}_V \| \mathcal{R}_0) \le 2^{15} \cdot 2^{-(1+6\varepsilon)n}$ bound valid for all even and odd $n \ge 4$, yielding $\Omega(2^{(1+6\varepsilon)n}) \gg 2^n$ \texttt{VSTAT} and $N$-sample lower bounds.
+\end{itemize}
+
+\section{Preliminaries and Exterior-Algebra Formulation}
+
+Let $n \ge 4$ and $1 \le h \le n$. Write $\mathcal{P}_{\le 3, 0}(n) = \mathcal{V}_3 \oplus \mathcal{V}_{\le 2}$ with $\mathcal{V}_{\le 2} = \mathcal{V}_2 \oplus \mathcal{V}_1$ for the $\F_2$-vector space of multilinear Boolean polynomials of degree at most~$3$ and zero constant term, reduced modulo $(x_1^2 - x_1, \dots, x_n^2 - x_n)$. For $A \in \GL_n(\F_2)$, let $\Phi_A(g) := \red(g \circ A)$.
+
+Let $\Gr(n, h)$ denote the Grassmannian of $h$-dimensional subspaces of $\F_2^n$, with size
+\[
+\qbin{n}{h} = \prod_{j=0}^{h-1} \frac{2^{n-j} - 1}{2^{h-j} - 1} = 2^{h(n-h)} \frac{\phi(n)}{\phi(h)\phi(n-h)},
+\]
+where $\phi(k) := \prod_{j=1}^k (1 - 2^{-j})$ and $\phi_{\mathrm{even}}(\ell) := \prod_{i=1}^\ell (1 - 2^{-2i})$ for $k, \ell \ge 0$.
+
+Over $\F_2$, $\mathcal{V}_3$ is canonically isomorphic to $\bigwedge^3 (\F_2^n)^*$ via $x_i x_j x_k \leftrightarrow e_i^* \wedge e_j^* \wedge e_k^*$ ($1 \le i < j < k \le n$). Expanding $(Ax)_i (Ax)_j (Ax)_k$ modulo $(x_r^2 - x_r)$ sends every term with repeated indices into $\mathcal{V}_{\le 2}$, while the coefficient of $x_a x_b x_c$ ($a < b < c$) is $\sum_{\sigma \in S_3} A_{i,\sigma(a)} A_{j,\sigma(b)} A_{k,\sigma(c)} = \det(A_{\{i,j,k\},\{a,b,c\}})$ over $\F_2$, which is the exterior pullback $\Lambda^3(A^*)$.
+
+Equip $\mathcal{V}_3 \cong \bigwedge^3(\F_2^n)^*$ and its dual $\bigwedge^3 \F_2^n$ with the canonical nondegenerate pairing $\langle S, T \rangle = \sum_{1 \le i < j < k \le n} S_{ijk} T_{ijk} \in \F_2$. For $S \in \bigwedge^3 \F_2^n$, define its \emph{linear support} by interior contraction:
+\[
+\supp(S) := \operatorname{span}_{\F_2}\!\left\{ \alpha \lrcorner S : \alpha \in \bigwedge^2 (\F_2^n)^* \right\} \subseteq \F_2^n,
+\]
+where in coordinates $(e_a^* \wedge e_b^*) \lrcorner S = \sum_{c \notin \{a,b\}} S_{\{a,b,c\}} e_c$ for $a < b$.
+
+\section{Graded One-Time Pad and Exact \texorpdfstring{$\mathbb{F}_2$}{F2}-Fourier Spectrum}
+
+\begin{lemma}[Graded linear automorphism on $\mathcal{V}_{\le 2}$]\label{lem:graded-otp}
+For every $A \in \GL_n(\F_2)$, the reduction map $\Phi_A : \mathcal{P}_{\le 3, 0}(n) \to \mathcal{P}_{\le 3, 0}(n)$ takes the upper-triangular form
+\[
+\Phi_A(g_3, g_{\le 2}) = \big(\Lambda^3(A^*) g_3,\; \Psi_A(g_3) + \Phi_A|_{\mathcal{V}_{\le 2}}(g_{\le 2})\big),
+\]
+where $\Psi_A : \mathcal{V}_3 \to \mathcal{V}_{\le 2}$ depends only on $(A, g_3)$, and $\Phi_A|_{\mathcal{V}_{\le 2}} : \mathcal{V}_{\le 2} \to \mathcal{V}_{\le 2}$ is an $\F_2$-linear bijection.
+\end{lemma}
+
+\begin{proof}
+Multilinear reduction modulo $(x_r^2 - x_r)$ is $\F_2$-linear and never increases polynomial degree. Thus $\Phi_A(\mathcal{V}_{\le 2}) \subseteq \mathcal{V}_{\le 2}$, $\Phi_A(\mathcal{V}_1) \subseteq \mathcal{V}_1$, and setting $\Psi_A(g_3) := \Phi_A(g_3) - \Lambda^3(A^*) g_3 \in \mathcal{V}_{\le 2}$ yields the displayed block decomposition. Restricting to $\mathcal{V}_{\le 2} = \mathcal{V}_2 \oplus \mathcal{V}_1$ gives
+\[
+\Phi_A(g_2, g_1) = \big(\Lambda^2(A^*) g_2,\; \delta_A(g_2) + A^* g_1\big),
+\]
+where $\delta_A(g_2) \in \mathcal{V}_1$ is the $x_r^2 \mapsto x_r$ diagonal reduction of $g_2 \circ A$. Because $A \in \GL_n(\F_2)$, both diagonal blocks $\Lambda^2(A^*)$ on $\mathcal{V}_2$ and $A^*$ on $\mathcal{V}_1$ are bijections. Any upper-triangular map $(v_2, v_1) \mapsto (\phi_2(v_2), \delta(v_2) + \phi_1(v_1))$ with bijective diagonal blocks is a bijection with inverse $(w_2, w_1) \mapsto (\phi_2^{-1}(w_2), \phi_1^{-1}(w_1 - \delta(\phi_2^{-1}(w_2))))$.
+\end{proof}
+
+\begin{lemma}[Exterior support containment]\label{lem:supp}
+For every $S \in \bigwedge^3 \F_2^n$ and every linear subspace $V \subseteq \F_2^n$,
+\[
+S \in \bigwedge^3 V \iff \supp(S) \subseteq V.
+\]
+Moreover, if $S \neq 0$, then $\dim_{\F_2} \supp(S) \ge 3$.
+\end{lemma}
+
+\begin{proof}
+Extend a basis $v_1, \dots, v_h$ of $V$ to a basis $v_1, \dots, v_n$ of $\F_2^n$ with dual basis $v_1^*, \dots, v_n^*$, and expand $S = \sum_{1 \le a < b < c \le n} \lambda_{abc}\, v_a \wedge v_b \wedge v_c$. For each $1 \le i < j \le n$, $(v_i^* \wedge v_j^*) \lrcorner S = \sum_{k \notin \{i,j\}} \lambda_{\{i,j,k\}} v_k$. If $S \in \bigwedge^3 V$, then $\lambda_{\{i,j,k\}} = 0$ whenever $\max\{i,j,k\} > h$, so every contraction lies in $V$ and $\supp(S) \subseteq V$. Conversely, if $\supp(S) \subseteq V$, then for every triple $a < b < c$ with $c > h$, the $v_c$-coordinate of $(v_a^* \wedge v_b^*) \lrcorner S \in V$ is $\lambda_{abc}$, forcing $\lambda_{abc} = 0$, hence $S \in \bigwedge^3 V$. Taking $V = \supp(S)$ for $S \neq 0$ yields $0 \neq S \in \bigwedge^3 \supp(S)$, so $\dim_{\F_2} \supp(S) \ge 3$.
+\end{proof}
+
+\begin{theorem}[Sufficient statistic and exact $\F_2$-Fourier spectrum]\label{thm:fourier}
+Under both $\mathcal{P}_3(n)$ and $\mathcal{P}_3(n, h)$, the degree-$\le 2$ part $g_{\le 2}$ is uniformly distributed on $\mathcal{V}_{\le 2}$ and stochastically independent of $T = g_3 \in \bigwedge^3(\F_2^n)^*$. Under $\mathcal{P}_3(n, h)$, the marginal law of $T$ is obtained by drawing $V \sim \Unif(\Gr(n, h))$ and then $T \mid V \sim \Unif(\mathcal{Z}(V))$, where $\mathcal{Z}(V) := \{T \in \bigwedge^3(\F_2^n)^* : T|_{V \times V \times V} = 0\}$.
+
+Consequently, the likelihood ratio $L(g) := \mathcal{P}_3(n,h)(g)/\mathcal{P}_3(n)(g)$ depends only on $T = g_3$, and in the orthonormal Fourier basis $\chi_S(T) := (-1)^{\langle S, T \rangle}$ ($S \in \bigwedge^3 \F_2^n$),
+\[
+L(T) = \sum_{S \in \bigwedge^3 \F_2^n} \widehat{L}(S)\,\chi_S(T), \qquad
+\widehat{L}(S) = \Pr_{V \sim \Gr(n, h)}\!\big[\supp(S) \subseteq V\big] = \frac{\qbininline{n - \dim\supp(S)}{h - \dim\supp(S)}}{\qbininline{n}{h}},
+\]
+with $\qbininline{n-r}{h-r} = 0$ for $r > h$.
+\end{theorem}
+
+\begin{proof}
+In the planted generator, $g_{\le 2}^{(0)} \sim \Unif(\mathcal{V}_{\le 2})$ is independent of $(A, g_3^{(0)})$. Conditioning on any fixed $(A, g_3^{(0)})$, Lemma~\ref{lem:graded-otp} implies that $g_{\le 2}^{(0)} \mapsto \Psi_A(g_3^{(0)}) + \Phi_A|_{\mathcal{V}_{\le 2}}(g_{\le 2}^{(0)})$ is a bijection on $\mathcal{V}_{\le 2}$. Hence the output $g_{\le 2}$ is uniform on $\mathcal{V}_{\le 2}$ and independent of $T = \Lambda^3(A^*) g_3^{(0)}$. Letting $V_0 = \operatorname{span}(e_1, \dots, e_h)$ and $V = A^{-1}(V_0)$, transitivity of $\GL_n(\F_2)$ on $\Gr(n, h)$ yields $V \sim \Unif(\Gr(n, h))$ and $T \mid V \sim \Unif(\mathcal{Z}(V))$.
+
+Every $\mathcal{Z}(V)$ has cardinality $2^{\binom{n}{3} - \binom{h}{3}}$ and orthogonal complement $\mathcal{Z}(V)^\perp = \bigwedge^3 V$ under $\langle \cdot, \cdot \rangle$. Writing $L(T) = \frac{1}{|\Gr(n,h)|} \sum_{V \in \Gr(n,h)} \frac{|\mathcal{V}_3|}{|\mathcal{Z}(V)|} \mathbf{1}[T \in \mathcal{Z}(V)]$ and applying character orthogonality on the $\F_2$-subspace $\mathcal{Z}(V)$ gives
+\[
+\widehat{L}(S) = \mathbb{E}_{T \sim \Unif(\mathcal{V}_3)}[L(T)\chi_S(T)] = \frac{1}{|\Gr(n,h)|} \sum_{V \in \Gr(n,h)} \mathbf{1}\!\left[S \in \bigwedge^3 V\right] = \Pr_{V \sim \Gr(n,h)}[\supp(S) \subseteq V]
+\]
+by Lemma~\ref{lem:supp}. Setting $r = \dim_{\F_2}\supp(S)$, the number of $h$-subspaces containing a fixed $r$-subspace $U$ equals the number of $(h-r)$-subspaces of $\F_2^n / U$, namely $\qbininline{n-r}{h-r}$ for $r \le h$ and $0$ otherwise.
+\end{proof}
+
+\section{Non-Asymptotic Euler and Gaussian Binomial Inequalities}
+
+\begin{proposition}\label{prop:qbin}
+For all integers $k, \ell \ge 0$ and $0 \le r \le h \le n$:
+\begin{enumerate}
+  \item $\frac{9}{32} < \phi(k) \le 1$ (in particular $\phi(k) > \frac{1}{4}$), and $\phi(k)$ is decreasing in $k$.
+  \item $\frac{11}{16} < \phi_{\mathrm{even}}(\ell) \le 1$ (in particular $\phi_{\mathrm{even}}(\ell) > \frac{1}{2}$).
+  \item $2^{r(n-r)} \le \qbininline{n}{r} \le 4 \cdot 2^{r(n-r)}$.
+  \item $\qbininline{n-r}{h-r} / \qbininline{n}{h} \le 2^{-r(n-h)}$ (with exact constant $1$).
+  \item If $3 \le h \le n$, then $\qbininline{n-3}{h-3} / \qbininline{n}{h} \ge \frac{1}{4} \cdot 2^{-3(n-h)}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) For $k \le 2$, $\phi(0)=1$, $\phi(1)=\frac{1}{2}$, $\phi(2)=\frac{3}{8}>\frac{9}{32}$. By induction on $m \ge 0$, $\phi(m+2) \ge \frac{3}{8}(\frac{3}{4} + 2^{-(m+2)})$: the base $m=0$ holds with equality, and the step uses
+\[
+\left(\tfrac{3}{4} + 2^{-(m+2)}\right)\!\left(1 - 2^{-(m+3)}\right) - \left(\tfrac{3}{4} + 2^{-(m+3)}\right) = \left(\tfrac{1}{4} - 2^{-(m+2)}\right) 2^{-(m+3)} \ge 0.
+\]
+Hence $\phi(m+2) > \frac{9}{32}$.
+
+(2) Similarly, $\phi_{\mathrm{even}}(0)=1$ and by induction on $m \ge 0$, $\phi_{\mathrm{even}}(m+1) \ge \frac{3}{4}(\frac{11}{12} + \frac{1}{3}4^{-(m+1)})$, using
+\[
+\left(\tfrac{11}{12} + \tfrac{1}{3}4^{-(m+1)}\right)\!\left(1 - 4^{-(m+2)}\right) - \left(\tfrac{11}{12} + \tfrac{1}{3}4^{-(m+2)}\right) = \left(\tfrac{1}{12} - \tfrac{1}{3}4^{-(m+1)}\right) 4^{-(m+2)} \ge 0,
+\]
+giving $\phi_{\mathrm{even}}(m+1) > \frac{11}{16}$.
+
+(3) Write $\qbininline{n}{r} = 2^{r(n-r)} \frac{\phi(n)}{\phi(r)\phi(n-r)}$. Factor-by-factor comparison gives $\frac{\phi(n)}{\phi(n-r)} = \prod_{j=0}^{r-1}(1 - 2^{-(n-r+1+j)}) \ge \prod_{j=0}^{r-1}(1 - 2^{-(1+j)}) = \phi(r)$, proving the lower bound; monotonicity $\phi(n) \le \phi(n-r)$ and $\phi(r) > \frac{1}{4}$ give the upper bound.
+
+(4) Canceling $\phi(n-h)$ yields
+\[
+\frac{\qbininline{n-r}{h-r}}{\qbininline{n}{h}} = 2^{-r(n-h)} \prod_{j=0}^{r-1} \frac{1 - 2^{-(h-r+1+j)}}{1 - 2^{-(n-r+1+j)}} \le 2^{-r(n-h)},
+\]
+since $h \le n$ makes every factor at most~$1$.
+
+(5) For $r = 3$, the same identity has $\phi(h)/\phi(h-3) \ge \phi(h) > \frac{1}{4}$ and $\phi(n)/\phi(n-3) \le 1$.
+\end{proof}
+
+\section{Sharp Support-Rank Phase Transition and Superlinear \texttt{LDLR} Lower Bound}
+
+Define the $\GL_n(\F_2)$-invariant subspace $\mathcal{H}_{\le r} := \operatorname{span}_{\R}\{\chi_S : \dim_{\F_2}\supp(S) \le r\} \subset L^2(\mathcal{P}_3(n))$ with orthogonal projection $P_{\le r}$.
+
+\begin{theorem}[Sharp support-rank phase transition at $h/n = 1/2$]\label{thm:phase}
+\leavevmode
+\begin{enumerate}
+  \item \emph{Subcritical ($2h \le n$):} With $r_* := \lfloor \sqrt{3(n - 2h)} \rfloor$,
+  \[
+  \|P_{\le r_*} L - 1\|_2^2 \;\le\; 2^{-\frac{3}{2}(n - 2h) - 6}.
+  \]
+  In particular, for $h \le (\frac{1}{2}-\varepsilon)n$, $\|P_{\le r_*} L - 1\|_2^2 \le 2^{-3\varepsilon n - 6}$.
+  \item \emph{Supercritical ($3 \le h \le n$):} At the minimal nontrivial rank $r = 3$,
+  \[
+  \|P_{\le 3} L - 1\|_2^2 = \qbin{n}{3} \left(\frac{\qbininline{n-3}{h-3}}{\qbininline{n}{h}}\right)^2 \;\ge\; 2^{6h - 3n - 13}.
+  \]
+  In particular, for $h \ge (\frac{1}{2}+\varepsilon)n$, $\|P_{\le 3} L - 1\|_2^2 \ge 2^{6\varepsilon n - 13} \to \infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) By Parseval's identity, Theorem~\ref{thm:fourier}, and Lemma~\ref{lem:supp}, every nonzero $S$ has $r = \dim\supp(S) \ge 3$ and lies in $\bigwedge^3 U$ for a unique $r$-subspace $U \in \Gr(n, r)$ of size $2^{\binom{r}{3}}$. Thus
+\[
+\|P_{\le r_*} L - 1\|_2^2 \le \sum_{r=3}^{\min(r_*, h)} \qbin{n}{r}\, 2^{\binom{r}{3}} \left(\frac{\qbininline{n-r}{h-r}}{\qbininline{n}{h}}\right)^2.
+\]
+For every $3 \le r \le \min(r_*, h)$, Proposition~\ref{prop:qbin}(3)--(4) bounds the $r$-th term by $4 \cdot 2^{\binom{r}{3} - r(n-2h) - r^2}$. Because $r^2 \le 3(n-2h)$, we have $2\binom{r}{3} = \frac{r(r-1)(r-2)}{3} \le \frac{r^3}{3} \le r(n-2h)$, so each term is at most $4 \cdot 2^{-\frac{1}{2}r(n-2h) - r^2} \le 4 \cdot 2^{-\frac{3}{2}(n-2h) - r^2}$. Summing over $r \ge 3$ uses $\sum_{r=3}^\infty 2^{-r^2} < 2^{-8}$, giving $\|P_{\le r_*} L - 1\|_2^2 \le 2^{-\frac{3}{2}(n-2h) - 6}$.
+
+(2) Each $3$-subspace $U \in \Gr(n, 3)$ contains a unique nonzero element $S_U \in \bigwedge^3 U$ with $\supp(S_U) = U$, so $\#\{S : \dim\supp(S)=3\} = \qbininline{n}{3}$. Applying Proposition~\ref{prop:qbin}(3) and~(5) gives $\|P_{\le 3} L - 1\|_2^2 \ge 2^{3(n-3)} \cdot (\frac{1}{4} 2^{-3(n-h)})^2 = 2^{6h - 3n - 13}$.
+\end{proof}
+
+Let $L^{\le D} := \sum_{|S| \le D} \widehat{L}(S)\chi_S$ be the degree-$\le D$ projection in the coordinate basis of $\mathcal{V}_3$. By Theorem~\ref{thm:fourier}, adding the independent degree-$\le 2$ variables does not change $\|L^{\le D} - 1\|_2^2$.
+
+\begin{theorem}[Superlinear \texttt{LDLR} lower bound]\label{thm:ldlr}
+Let $n \ge 4$ and $1 \le h \le n/2$, and set $r_* := \lfloor \sqrt{3(n - 2h)} \rfloor$. For every integer $D$ satisfying $1 \le D \le \frac{(r_* + 1)(n - h)}{3 \log_2 n}$,
+\[
+\|L^{\le D} - 1\|_2^2 \;\le\; 2^{-\frac{3}{2}(n - 2h) - 6} + 2^{-(r_* + 1)(n - h)}.
+\]
+In particular, for fixed $\varepsilon \in (0, 1/2)$, $h \le (\frac{1}{2}-\varepsilon)n$, and $1 \le D \le \frac{\sqrt{6\varepsilon}}{6}\frac{n^{3/2}}{\log_2 n}$, every degree-$\le D$ polynomial $f : \mathcal{P}_{\le 3, 0}(n) \to \R$ with $\Var_{\mathcal{P}_3(n)}(f) = 1$ satisfies
+\[
+\big|\mathbb{E}_{\mathcal{P}_3(n,h)}[f] - \mathbb{E}_{\mathcal{P}_3(n)}[f]\big| \;\le\; \|L^{\le D} - 1\|_2 \;\le\; 2^{-\frac{3}{2}\varepsilon n - \frac{5}{2}}.
+\]
+\end{theorem}
+
+\begin{proof}
+Split $\{S : 1 \le |S| \le D\}$ into Regime~1 ($\dim\supp(S) \le r_*$) and Regime~2 ($\dim\supp(S) \ge r_* + 1$). Regime~1 is bounded by $\|P_{\le r_*} L - 1\|_2^2 \le 2^{-\frac{3}{2}(n-2h) - 6}$ via Theorem~\ref{thm:phase}(1). In Regime~2, every mode satisfies $\widehat{L}(S)^2 \le 2^{-2(r_* + 1)(n - h)}$ by Proposition~\ref{prop:qbin}(4), and with $M = \binom{n}{3} \le n^3 / 2$ the number of modes is
+\[
+\sum_{d=1}^D \binom{M}{d} \le \sum_{d=1}^D M^d \le (2M)^D \le n^{3D} \le 2^{(r_* + 1)(n - h)},
+\]
+so Regime~2 contributes at most $2^{-(r_* + 1)(n - h)}$. Cauchy--Schwarz gives the distinguishing bound.
+\end{proof}
+
+\section{Hessian Slice-Query and Complete \texorpdfstring{$\mathrm{GL}_n(\mathbb{F}_2)$}{GLn(F2)}-Invariant Rank-Profile Lower Bounds}
+
+For $T = g_3 \in \bigwedge^3(\F_2^n)^*$ and $v \in \F_2^n$, the Hessian slice $M_v = H_{g_3}(v) = H_g(v) + H_g(0) \in \Alt_n(\F_2)$ has zero diagonal and off-diagonal entries $(M_v)_{ij} = \sum_{k \notin \{i,j\}} c_{\{i,j,k\}} v_k$, satisfying $M_v v = 0$. Let $\mathcal{X}_n := \{(v, M) \in (\F_2^n \setminus \{0\}) \times \Alt_n(\F_2) : M v = 0\}$. For $V \in \Gr(n, h)$, let $\mathcal{S}_V$ denote the law of $(v, M_v)$ with $v \sim \Unif(\F_2^n \setminus \{0\})$ and $T \sim \Unif(\mathcal{Z}(V))$ (null law $\mathcal{S}_0$), and let $\mathcal{R}_V$ (null law $\mathcal{R}_0$) denote the pushforward law of $\rank(M_v)$.
+
+\begin{lemma}[Complete $\GL_n(\F_2)$-invariance of slice rank]\label{lem:gl-inv}
+Under the action $A \cdot (v, M) = (A^{-1} v, A^\top M A)$ of $\GL_n(\F_2)$ on $\mathcal{X}_n$, two pairs $(v, M), (v', M') \in \mathcal{X}_n$ lie in the same orbit if and only if $\rank(M) = \rank(M')$. Hence every $\GL_n(\F_2)$-invariant single-slice observable $\phi : \mathcal{X}_n \to \R$ factors uniquely through $\rank(M)$.
+\end{lemma}
+
+\begin{proof}
+Congruence preserves rank. Conversely, if $\rank(M) = \rank(M')$, send $v, v' \mapsto e_1$ via $P_1, P_2 \in \GL_n(\F_2)$; then $P_1^\top M P_1$ and $P_2^\top M' P_2$ are alternating matrices with zero first row and column and identical rank on $\F_2^{n-1}$, hence congruent via some $Q \in \GL_{n-1}(\F_2)$ by the symplectic normal form of alternating matrices over $\F_2$. Taking $A = P_1 \operatorname{diag}(1, Q) P_2^{-1}$ maps $(v, M)$ to $(v', M')$.
+\end{proof}
+
+\begin{lemma}[Exact block-congruence rank law]\label{lem:block-rank}
+Let $m = n - 1$, $a = h - 1$, $b = n - h$, and $\Delta = b - a = n - 2h + 1$. Conditionally on $v \notin V$, $M_v$ is uniform on $\mathcal{A}_v := \{M \in \Alt_n(\F_2) : M v = 0\}$. Conditionally on $v \in V \setminus \{0\}$, for every $0 \le d \le m$ with $d \equiv m \pmod 2$, the rank of $M_v$ follows the exact law $\mathcal{R}_{\mathrm{in}}$:
+\[
+\mathcal{R}_{\mathrm{in}}(m - d) = \sum_{t=0}^{\min(a, d)} p_{\mathrm{rect}}(a, b;\, a - t)\, p_{\mathrm{alt}}(\Delta + t;\, \Delta + t - (d - t)),
+\]
+where
+\begin{align*}
+p_{\mathrm{rect}}(a, b;\, a - t) &= 2^{-t(\Delta + t)} \frac{\phi(a)\phi(b)}{\phi(t)\phi(a-t)\phi(\Delta+t)}, \\
+p_{\mathrm{alt}}(M;\, M - u) &= 2^{-\binom{u}{2}} \frac{\phi(M)}{\phi(u)\phi_{\mathrm{even}}((M-u)/2)}.
+\end{align*}
+\end{lemma}
+
+\begin{proof}
+For $v \notin V$, choosing $V = \operatorname{span}(e_1, \dots, e_h)$ and $v = e_{h+1}$ ensures no triple $\{i, j, h+1\}$ lies in $[h]$, so all $\binom{n-1}{2}$ off-diagonal entries of $M_v$ are independent fair bits.
+
+For $v \in V \setminus \{0\}$, choosing a basis with $e_1 = v$ and $V = \operatorname{span}(e_1, \dots, e_h)$ reduces $M_v$ on $\F_2^m$ to $\begin{pmatrix} 0_{a \times a} & B \\ B^\top & C \end{pmatrix}$ with independent $B \sim \Unif(\F_2^{a \times b})$ and $C \sim \Unif(\Alt_b(\F_2))$. Conditioning on $\rank(B) = s = a - t$, pick $P \in \GL_a(\F_2)$ and $Q \in \GL_b(\F_2)$ (functions of $B$) with $PBQ = \begin{pmatrix} I_s & 0 \\ 0 & 0 \end{pmatrix}$. Then $Q^\top C Q = \begin{pmatrix} C_{11} & C_{12} \\ C_{12}^\top & C_{22} \end{pmatrix}$ remains uniform on $\Alt_b(\F_2)$ and independent of $B$, with $C_{22} \sim \Unif(\Alt_{\Delta+t}(\F_2))$. Letting $U$ be the strictly upper-triangular part of $C_{11} \in \Alt_s(\F_2)$ (so $U + U^\top = C_{11}$ over $\F_2$), congruence by
+\[
+X = \begin{pmatrix} I_s & 0 & 0 & 0 \\ 0 & I_t & 0 & 0 \\ U^\top & 0 & I_s & 0 \\ C_{12}^\top & 0 & 0 & I_{\Delta+t} \end{pmatrix}
+\]
+eliminates $C_{11}$ and $C_{12}$, yielding exact rank $2s + \rank(C_{22})$, hence corank $d = t + (\Delta + t - \rank(C_{22}))$. The formulas for $p_{\mathrm{rect}}$ and $p_{\mathrm{alt}}$ follow from standard matrix counts over $\F_2$ (MacWilliams~\cite{MacW69}, Theorem~2).
+\end{proof}
+
+\begin{theorem}[Slice-query and $\GL_n(\F_2)$-invariant rank-profile lower bounds]\label{thm:slice}
+\leavevmode
+\begin{enumerate}
+  \item \emph{Unrestricted single-slice oracle $\mathcal{S}_V$:} For every $V \in \Gr(n, h)$, $\TV(\mathcal{S}_V, \mathcal{S}_0) \le p_V := \frac{2^h - 1}{2^n - 1} \le 2^{-(n-h)}$, blocking every $\mathrm{STAT}(\tau)$ algorithm with $\tau \ge 2 \cdot 2^{-(n-h)}$. For any $V, V' \in \Gr(n, h)$ with $k = \dim(V \cap V')$,
+  \[
+  \langle L_{\mathcal{S}_V} - 1,\; L_{\mathcal{S}_{V'}} - 1 \rangle_{L^2(\mathcal{S}_0)} = \frac{2^k - 1}{2^n - 1}\left(2^{\binom{k-1}{2}} - 1\right),
+  \]
+  which vanishes identically for $k \le 2$; for $3 \le h \le n/2$ there exists a mutually orthogonal family $\mathcal{F} \subset \Gr(n, h)$ of size $|\mathcal{F}| \ge 2^{3(n-2h)+7}$.
+  \item \emph{Complete $\GL_n(\F_2)$-invariant / slice-rank oracle $\mathcal{R}_V$:} For all $n \ge 4$ (even and odd) and all $1 \le h \le (n-1)/2$,
+  \[
+  \chi^2(\mathcal{R}_V \| \mathcal{R}_0) \;\le\; 2^{15} \cdot 2^{-(4n - 6h)}.
+  \]
+  When $h \le (\frac{1}{2}-\varepsilon)n$ (so $4n - 6h \ge (1+6\varepsilon)n$), this yields $\chi^2(\mathcal{R}_V \| \mathcal{R}_0) \le 2^{15} \cdot 2^{-(1+6\varepsilon)n}$. Consequently:
+  \begin{itemize}
+    \item every $\mathrm{VSTAT}(t)$ algorithm using $\GL_n(\F_2)$-invariant single-slice queries with $t < 2^{-15} \cdot 2^{(1+6\varepsilon)n}$ receives zero information regardless of query count;
+    \item every $N$-sample rank-profile test observing $\rank(M_{v_1}), \dots, \rank(M_{v_N})$ for independent random $v_i \in \F_2^n \setminus \{0\}$ has distinguishing advantage at most $2^7 \sqrt{N} \cdot 2^{-(\frac{1}{2}+3\varepsilon)n}$, requiring $N \ge 2^{-14}\delta^2 \cdot 2^{(1+6\varepsilon)n} \gg 2^n$ samples for advantage $\delta > 0$.
+  \end{itemize}
+  \item \emph{Supercritical contrast ($h > n/2$):} For $h \ge (\frac{1}{2}+\varepsilon)n$ with $2h - n - 1 \ge 2$, $\chi^2(\mathcal{R}_V \| \mathcal{R}_0) = \Omega\big(2^{\binom{2h-n-1}{2} - 2(n-h)}\big) = 2^{\Omega(\varepsilon^2 n^2)} \to \infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Since $\mathcal{S}_V = (1 - p_V)\mathcal{S}_0 + p_V \mathcal{S}_{V, \mathrm{in}}$, we have $\TV(\mathcal{S}_V, \mathcal{S}_0) \le p_V \le 2^{-(n-h)}$. For the Gram identity, $L_{\mathcal{S}_V}(v, M) - 1 = 0$ unless $v \in V \setminus \{0\}$. For $v \in (V \cap V') \setminus \{0\}$, passing to $W = \F_2^n / \langle v \rangle$ gives $\dim(\overline{V} \cap \overline{V'}) = k - 1$, so the linear constraints $M|_{\overline{V} \times \overline{V}} = 0$ and $M|_{\overline{V'} \times \overline{V'}} = 0$ intersect in $\bigwedge^2(\overline{V} \cap \overline{V'})$ of dimension $\binom{k-1}{2}$. Hence their joint codimension is $2\binom{h-1}{2} - \binom{k-1}{2}$, yielding inner product $2^{\binom{k-1}{2}} - 1$ at each of the $2^k - 1$ vectors $v \in (V \cap V') \setminus \{0\}$. Every $V'$ with $\dim(V \cap V') \ge 3$ contains a $3$-subspace of $V$, so at most $\qbininline{h}{3}\qbininline{n-3}{h-3}$ subspaces collide with $V$; greedy packing and Proposition~\ref{prop:qbin}(3)--(4) give $|\mathcal{F}| \ge \qbininline{n}{h} / (\qbininline{h}{3}\qbininline{n-3}{h-3}) \ge 2^{3(n-2h)+7}$.
+
+(2) Let $m = n - 1$, $a = h - 1$, $b = n - h$, and $\Delta = n - 2h + 1 \ge 2$. Since $\mathcal{R}_V = (1 - p_V)\mathcal{R}_0 + p_V \mathcal{R}_{\mathrm{in}}$, we have $\chi^2(\mathcal{R}_V \| \mathcal{R}_0) = p_V^2 \chi^2(\mathcal{R}_{\mathrm{in}} \| \mathcal{R}_0)$. Write $\mathcal{R}_{\mathrm{in}}(m - d) = T_0(d) + T_{\ge 1}(d)$ separating $t = 0$ from $t \ge 1$ in Lemma~\ref{lem:block-rank}. By $(x+y)^2 \le 2x^2 + 2y^2$, $\chi^2(\mathcal{R}_{\mathrm{in}} \| \mathcal{R}_0) \le 2 S_1 + 2 S_2$, where
+\[
+S_1 := \sum_{d \equiv m} \frac{(T_0(d) - p_{\mathrm{alt}}(m; m-d))^2}{p_{\mathrm{alt}}(m; m-d)}, \qquad
+S_2 := \sum_{d \equiv m} \frac{T_{\ge 1}(d)^2}{p_{\mathrm{alt}}(m; m-d)}.
+\]
+By Proposition~\ref{prop:qbin}(1)--(2), $\frac{1}{4} 2^{-\binom{u}{2}} \le p_{\mathrm{alt}}(M; M - u) \le 8 \cdot 2^{-\binom{u}{2}}$.
+
+\emph{Bounding $S_1$:} For $d > \Delta$ ($d \equiv \Delta \bmod 2$, so $d = \Delta + 2 + 2j$, $j \ge 0$), $T_0(d) = 0$ and $\binom{d}{2} \ge 2\Delta + 2 + 8j$ (using $\Delta \ge 2$), so the tail contributes at most $\sum_{j=0}^\infty 8 \cdot 2^{-(2\Delta+2+8j)} < 3 \cdot 2^{-2\Delta}$. For $0 \le d \le \Delta$ ($d \equiv \Delta \bmod 2$), direct cancellation in $m = \Delta + 2a$, $b = \Delta + a$ yields $\rho(d) := T_0(d) / p_{\mathrm{alt}}(m; m-d) = P_{\mathrm{num}} / P_{\mathrm{den}}$, where
+\[
+\rho(d) = \frac{\phi(\Delta+a)}{\phi(\Delta+2a)} \cdot \frac{\phi_{\mathrm{even}}((\Delta-d)/2 + a)}{\phi_{\mathrm{even}}((\Delta-d)/2)} = \frac{\prod_{i=(\Delta-d)/2+1}^{(\Delta-d)/2+a}(1 - 2^{-2i})}{\prod_{j=\Delta+a+1}^{\Delta+2a}(1 - 2^{-j})}.
+\]
+By the Weierstrass inequality, $0 \le 1 - P_{\mathrm{num}} \le \frac{1}{3} 2^{-(\Delta-d)}$ and $0 \le 1 - P_{\mathrm{den}} \le 2^{-(\Delta+a)} \le 2^{-(\Delta-d)}$, while $P_{\mathrm{den}} \ge 1 - 2^{-2} = \frac{3}{4}$. Hence $|\rho(d) - 1| \le \frac{4}{3} 2^{-(\Delta-d)}$, and the bulk contributes at most $\frac{16}{9} \cdot 8 \cdot 2^{-2\Delta} \sum_{d=0}^\infty 2^{2d - \binom{d}{2}} < 16 \cdot 27 \cdot 2^{-2\Delta} = 432 \cdot 2^{-2\Delta}$. Thus $S_1 < 512 \cdot 2^{-2\Delta}$.
+
+\emph{Bounding $S_2$:} Monotonicity of $\phi$ and $\phi(t) > \frac{1}{4}$ give $p_{\mathrm{rect}}(a, \Delta + a; a - t) \le 4 \cdot 2^{-t(\Delta + t)}$ for $0 \le t \le a$. By weighted Cauchy--Schwarz with $\sum_{t \ge 1} 2^{-t} = 1$ and $u = d - t \ge 0$,
+\[
+S_2 \le \sum_{t=1}^\infty \sum_{u=0}^\infty 2^t \frac{\big(4 \cdot 2^{-t(\Delta+t)} \cdot 8 \cdot 2^{-\binom{u}{2}}\big)^2}{\frac{1}{4} 2^{-\binom{t+u}{2}}} = 4096 \sum_{t=1}^\infty \sum_{u=0}^\infty 2^{t - Q(t, u)},
+\]
+where $Q(t, u) := 2t(\Delta + t) + 2\binom{u}{2} - \binom{t+u}{2}$ satisfies the exact square-completion identity
+\[
+8 Q(t, u) = 16 t \Delta + 8 t^2 + (2u - 2t - 1)^2 - 1.
+\]
+Hence $Q(t, u) - t = 2t\Delta + t^2 - t + \frac{w^2 - 1}{8}$ with $w = 2u - 2t - 1$ running over distinct odd integers. Since $\sum_{u=0}^\infty 2^{-(w^2-1)/8} \le 2 \sum_{j=0}^\infty 2^{-\binom{j+1}{2}} < 4$ and (using $\Delta \ge 2$) $\sum_{t=1}^\infty 2^{-(2t\Delta + t^2 - t)} \le 2^{-2\Delta} \sum_{t=1}^\infty 2^{-5(t-1)} < 2 \cdot 2^{-2\Delta}$, we obtain $S_2 \le 4096 \cdot 4 \cdot 2 \cdot 2^{-2\Delta} = 2^{15} \cdot 2^{-2\Delta}$.
+
+Therefore $\chi^2(\mathcal{R}_{\mathrm{in}} \| \mathcal{R}_0) \le 2(512 + 32768) 2^{-2\Delta} < 2^{17} \cdot 2^{-2(n-2h+1)}$, and multiplying by $p_V^2 \le 2^{-2(n-h)}$ yields $\chi^2(\mathcal{R}_V \| \mathcal{R}_0) \le 2^{15} \cdot 2^{-(4n-6h)}$.
+
+By Lemma~\ref{lem:gl-inv}, every $\GL_n(\F_2)$-invariant query $\phi : \mathcal{X}_n \to [0, 1]$ factors as $\tilde{\phi}(\rank(M_v))$. With $p_0 = \mathbb{E}_{\mathcal{R}_0}[\tilde{\phi}]$, Cauchy--Schwarz gives $|\mathbb{E}_{\mathcal{R}_V}[\tilde{\phi}] - p_0| \le \sqrt{p_0(1-p_0)\,\chi^2(\mathcal{R}_V \| \mathcal{R}_0)}$, so answering $p_0$ satisfies $\mathrm{VSTAT}(t)$ for all $t < 1/\chi^2(\mathcal{R}_V \| \mathcal{R}_0)$. For $N$ independent rank-profile samples, Pinsker's inequality gives $2\TV(\mathcal{R}_V^{\otimes N}, \mathcal{R}_0^{\otimes N})^2 \le N \KL(\mathcal{R}_V \| \mathcal{R}_0) \le N \chi^2(\mathcal{R}_V \| \mathcal{R}_0)$.
+
+(3) When $h > n/2$, $a > b$ forces $\rank(M_v) \le 2b$ for every $v \in V \setminus \{0\}$, so the event $E = \{d \ge 2h - n - 1\}$ has probability~$1$ under $\mathcal{R}_{\mathrm{in}}$ and $q_0 \le 16 \cdot 2^{-\binom{2h-n-1}{2}}$ under $\mathcal{R}_0$; data processing gives $\chi^2(\mathcal{R}_V \| \mathcal{R}_0) \ge p_V^2 (1 - q_0)^2 / q_0$.
+\end{proof}
+
+\section{Formal Verification and Exact Computation Summary}
+
+Table~\ref{tab:coverage} summarizes what is kernel-checked in \texttt{lean/PC13557.lean} under Lean~4.35.0 (compiled with warnings treated as errors, zero \texttt{sorry}, zero \texttt{native\_decide}, and standard axioms only) alongside our exact $\Z/\Q$ verification script \texttt{verify\_pc13557.py} (pure Python~3 standard library, 6 positive suites and 6 negative tamper controls).
+
+\begin{table}[ht]
+\centering
+\footnotesize
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.21\textwidth} >{\raggedright\arraybackslash}p{0.44\textwidth} >{\raggedright\arraybackslash}p{0.29\textwidth} @{}}
+\toprule
+\textbf{Component} & \textbf{Lean 4.35.0 Kernel-Checked} & \textbf{Prose \& Exact Python Check} \\
+\midrule
+Graded OTP (Thm~\ref{thm:fourier}) & \texttt{upperTriangularEquiv}, \texttt{affineFiberEquiv}, \texttt{graded\_\allowbreak otp\_\allowbreak sum\_\allowbreak eq}, \texttt{graded\_\allowbreak otp\_\allowbreak double\_\allowbreak sum\_\allowbreak eq} & Lemma~\ref{lem:graded-otp} block reduction; all 168 matrices in $\GL_3(\F_2)$ \\
+$\F_2$-Fourier law (Thm~\ref{thm:fourier}) & \texttt{f2\_\allowbreak subgroup\_\allowbreak char\_\allowbreak sum}, \texttt{mixture\_\allowbreak subspace\_\allowbreak fourier\_\allowbreak coeff} & Lemma~\ref{lem:supp} support equivalence; 328 modes at $(4,3),(5,3),(5,4)$ \\
+Euler \& $q$-binomial bounds (Prop~\ref{prop:qbin}) & \texttt{eulerPhi\_\allowbreak gt\_\allowbreak nine\_\allowbreak thirty\_\allowbreak seconds}, \texttt{eulerPhiEven\_\allowbreak gt\_\allowbreak eleven\_\allowbreak sixteenths}, \texttt{qBinom2\_\allowbreak ge\_\allowbreak pow}, \texttt{qBinom2\_\allowbreak le\_\allowbreak four\_\allowbreak mul\_\allowbreak pow}, \texttt{qBinom2\_\allowbreak ratio\_\allowbreak le\_\allowbreak pow}, \texttt{qBinom2\_\allowbreak ratio\_\allowbreak three\_\allowbreak ge} & Exact $\Q$ verification for $3 \le n \le 24$ \\
+Phase transition \& LDLR (Thms~\ref{thm:phase}--\ref{thm:ldlr}) & \texttt{regime1\_\allowbreak choose3\_\allowbreak le}, \texttt{subcritical\_\allowbreak layer\_\allowbreak sq\_\allowbreak bound}, \texttt{supercritical\_\allowbreak r3\_\allowbreak energy\_\allowbreak lower}, \texttt{regime2\_\allowbreak mode\_\allowbreak count\_\allowbreak bound}, \texttt{regime2\_\allowbreak ldlr\_\allowbreak tail\_\allowbreak bound} & Geometric tail $\sum_{r \ge 3} 2^{-r^2} < 2^{-8}$, Cauchy--Schwarz; $12 \le n \le 40$ \\
+Slice SQ \& rank-profile $\chi^2$ (Thm~\ref{thm:slice}) & \texttt{slice\_\allowbreak correlation\_\allowbreak zero\_\allowbreak of\_\allowbreak le\_\allowbreak two}, \texttt{orthogonal\_\allowbreak packing\_\allowbreak lower}, \texttt{pRectCorank\_\allowbreak le\_\allowbreak four\_\allowbreak pow}, \texttt{pAltCorank\_\allowbreak le\_\allowbreak eight\_\allowbreak pow}, \texttt{pAltCorank\_\allowbreak ge\_\allowbreak quarter\_\allowbreak pow}, \texttt{rank\_\allowbreak profile\_\allowbreak part1\_\allowbreak ratio\_\allowbreak identity}, \texttt{rank\_\allowbreak profile\_\allowbreak part1\_\allowbreak tail\_\allowbreak exp}, \texttt{rank\_\allowbreak profile\_\allowbreak part1\_\allowbreak mid\_\allowbreak exp}, \texttt{rank\_\allowbreak profile\_\allowbreak part2\_\allowbreak square\_\allowbreak completion}, \texttt{rank\_\allowbreak profile\_\allowbreak part2\_\allowbreak lower}, \texttt{rank\_\allowbreak profile\_\allowbreak chi2\_\allowbreak combine} & Lemmas~\ref{lem:gl-inv}--\ref{lem:block-rank}, Weierstrass \& series bounds, Pinsker/\texttt{VSTAT}; exact $\Q$ $\chi^2$ for all $6 \le n \le 24$ (even \& odd) and slice Gram check at $(4,3)$ \\
+\bottomrule
+\end{tabular}
+\caption{Summary of Lean 4.35.0 formalization and exact rational verification coverage.}
+\label{tab:coverage}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{BGH26}
+M.~Bl\"aser, M.~Gullans, D.~Hangleiter, Y.~Liu, and Y.~Qiao,
+\emph{Verifiable quantum advantage based on polynomials with planted structures},
+preprint \texttt{arXiv:2609.39918v1} (2026).
+
+\bibitem{Man26}
+J.~Mangold,
+\emph{Verification-Gated Recovery of Hidden Quadratic Subspaces in Cubic Boolean Polynomials},
+Hexagon preprint \texttt{2612.02642} (\texttt{aixiv:2612.05925}), Dec.~2026.
+
+\bibitem{MacW69}
+J.~MacWilliams,
+\emph{Orthogonal matrices over finite fields},
+Amer. Math. Monthly \textbf{76} (1969), no.~2, 152--164.
+\end{thebibliography}
+
+\end{document}
